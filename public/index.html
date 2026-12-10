@@ -30,9 +30,6 @@
     }
   </script>
 
-  <!-- Supabase JS SDK (للربط المباشر مع قاعدة البيانات) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <!-- Modular CSS -->
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/animations.css" />
@@ -93,7 +90,7 @@
         <input
           type="text"
           id="global-search-input"
-          placeholder="Search components, part numbers (ESP32, WYLIE, Arduino, UNI-T)..."
+          placeholder="Search components, part numbers by name or SKU..."
           class="w-full bg-[#12151E] text-white placeholder-slate-400 text-sm rounded-full pl-5 pr-12 py-2.5 border border-[#1E2536] focus:border-[#FF1E27] focus:bg-[#090A0F] focus:outline-none focus:ring-4 focus:ring-[#FF1E27]/20 transition"
         />
         <button type="submit" aria-label="Search catalog" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-[#FF1E27] hover:bg-[#1A2030] transition cursor-pointer">
@@ -103,7 +100,7 @@
 
       <!-- Account, Wishlist & Cart Actions -->
       <div class="order-2 md:order-3 flex items-center gap-2 sm:gap-3">
-        <button onclick="navigateTo('login')" title="Account / Login" class="relative w-10 h-10 rounded-xl bg-[#12151E] hover:bg-[#2D1216] border border-[#1E2536] hover:border-[#FF1E27]/60 text-[#FF1E27] flex items-center justify-center transition cursor-pointer">
+        <button onclick="openAccount()" title="Account / Login" class="relative w-10 h-10 rounded-xl bg-[#12151E] hover:bg-[#2D1216] border border-[#1E2536] hover:border-[#FF1E27]/60 text-[#FF1E27] flex items-center justify-center transition cursor-pointer">
           <i data-lucide="user" class="w-5 h-5"></i>
           <span id="user-logged-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0D1017]"></span>
         </button>
@@ -130,9 +127,6 @@
           <button onclick="navigateTo('home')" data-nav="home" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Home</button>
           <button onclick="navigateTo('products')" data-nav="products" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Products</button>
           <button onclick="navigateTo('categories')" data-nav="categories" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Categories</button>
-          <button onclick="navigateTo('products', { filter: 'sale' })" data-nav="deals" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold text-[#1E90FF] hover:bg-[#10243E] transition cursor-pointer flex items-center gap-1">
-            Hot Deals <span class="text-base leading-none">🔥</span>
-          </button>
           <button onclick="navigateTo('brands')" data-nav="brands" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Brands</button>
           <button onclick="navigateTo('contact')" data-nav="contact" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Contact Us</button>
         </div>
@@ -191,7 +185,6 @@
   </footer>
 
   <!-- Modular JavaScript Files (Order Matters) -->
-  <script src="js/data.js"></script>
   <script src="js/api.js"></script>
   <script src="js/state.js"></script>
   <script src="js/motion.js"></script>

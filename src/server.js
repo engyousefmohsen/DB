@@ -1,32 +1,23 @@
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
-const cors = require('cors');
-const { attachUser } = require('./middleware/auth');
-const { hasSupabaseConfig } = require('./config/supabase');
-
-const authRoutes = require('./routes/authRoutes');
-const productRoutes = require('./routes/productRoutes');
-const cartRoutes = require('./routes/cartRoutes');
-const orderRoutes = require('./routes/orderRoutes');
-const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
-app.use(express.json());
-app.use(attachUser);
+app.use(express.json({ limit: '100kb' }));
+app.use((req, _res, next) => { req.body ??= {}; next(); });   // Express 5 leaves body undefined when none is sent
 
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, mode: hasSupabaseConfig ? 'supabase' : 'mock' });
+app.use('/api', require('./routes/api'));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+// The storefront (public/) is served by the same server, so there is no CORS to configure.
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// Express 5 forwards errors from async handlers here.
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Something went wrong' });
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/cart', cartRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/admin', adminRoutes);
-
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT} (${hasSupabaseConfig ? 'Supabase connected' : 'Mock DB mode'})`);
-});
+app.listen(PORT, () => console.log(`MEGATRONICS running on http://localhost:${PORT}`));

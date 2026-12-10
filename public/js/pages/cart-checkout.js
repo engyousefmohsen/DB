@@ -1,39 +1,48 @@
+const EGYPT_GOVERNORATES = [
+  'Alexandria', 'Aswan', 'Asyut', 'Beheira', 'Beni Suef', 'Cairo', 'Dakahlia', 'Damietta', 'Faiyum',
+  'Gharbia', 'Giza', 'Ismailia', 'Kafr El Sheikh', 'Luxor', 'Matruh', 'Minya', 'Monufia', 'New Valley',
+  'North Sinai', 'Port Said', 'Qalyubia', 'Qena', 'Red Sea', 'Sharqia', 'Sohag', 'South Sinai', 'Suez'
+];
+
+function goToCheckout() {
+  if (state.cart.length === 0) return showToast('Your cart is empty', 'blue');
+  if (requireLogin('checkout')) navigateTo('checkout');
+}
+
 function handleSaveShipping(e) {
   e.preventDefault();
-  state.shippingInfo = {
-    name: document.getElementById('ship-name').value.trim(),
-    phone: document.getElementById('ship-phone').value.trim(),
-    email: document.getElementById('ship-email').value.trim(),
-    address: document.getElementById('ship-address').value.trim()
-  };
+  state.shippingInfo.phone = document.getElementById('ship-phone').value.trim();
+  if (state.shippingMethod === 'delivery') {
+    state.shippingInfo.governorate = document.getElementById('ship-governorate').value;
+    state.shippingInfo.city = document.getElementById('ship-city').value.trim();
+    state.shippingInfo.street = document.getElementById('ship-street').value.trim();
+  }
   showToast('Shipping details saved', 'success');
   navigateTo('payment');
 }
 
-async function handleConfirmOrder() {
-  const subtotal = getCartSubtotal();
-  const discount = subtotal * state.couponDiscountRate;
-  const shippingFee = state.shippingMethod === 'pickup' ? 0 : 60;
-  const total = Math.max(0, subtotal - discount + shippingFee);
-  const shippingAddress = state.shippingMethod === 'pickup'
-    ? '158 Elhourya St. Elibrahymia, Alexandria, Egypt'
-    : state.shippingInfo.address;
+let placingOrder = false;
 
-  const result = await API.submitOrder({
-    shippingInfo: state.shippingInfo,
-    shippingMethod: state.shippingMethod,
-    shippingAddress,
-    paymentMethod: state.paymentMethod,
-    items: state.cart,
-    subtotal,
-    discount,
-    shippingFee,
-    total
-  });
+async function handleConfirmOrder() {
+  if (placingOrder) return;
+  placingOrder = true;
+  let order;
+  try {
+    order = await API.checkout({
+      shippingMethod: state.shippingMethod,
+      paymentMethod: state.paymentMethod,
+      ...state.shippingInfo
+    });
+  } catch (err) {
+    placingOrder = false;
+    await loadServerCart().catch(() => {});   // stock may have changed: refresh what we show
+    syncHeaderCounters();
+    return showToast(err.message, 'blue');
+  }
+  placingOrder = false;
 
   state.cart = [];
-  state.couponDiscountRate = 0;
-  state.couponCode = '';
+  PRODUCTS = await API.fetchProducts().catch(() => PRODUCTS);   // stock levels changed
   syncHeaderCounters();
 
   const viewport = document.getElementById('app-viewport');
@@ -44,22 +53,22 @@ async function handleConfirmOrder() {
           <i data-lucide="check" class="w-8 h-8"></i>
         </div>
         <span class="inline-block bg-[#2D1216] text-[#FF1E27] font-mono text-xs font-bold px-3 py-1 rounded-full">
-          Order #${result.orderNumber}
+          Order #${order.id}
         </span>
         <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Order Confirmed!</h1>
         <p class="text-sm text-slate-300 leading-relaxed">
-          Thank you for ordering from <strong class="text-white">MEGATRONICS</strong>. Your components are being prepared for dispatch from Alexandria, Egypt.
+          Thank you for ordering from <strong class="text-white">MEGATRONICS</strong>. Total: <strong class="font-mono text-white">${formatEGP(order.total)}</strong>.
+          Your components are being prepared from Alexandria, Egypt.
         </p>
-        <div class="pt-3">
-          <button onclick="navigateTo('home')" class="btn-tactile bg-[#FF1E27] hover:bg-[#D90B14] text-white font-bold px-8 py-3.5 rounded-xl text-sm cursor-pointer">
-            Back to Storefront
-          </button>
+        <div class="pt-3 flex flex-wrap justify-center gap-3">
+          <button onclick="navigateTo('account')" class="btn-tactile bg-[#10243E] text-[#1E90FF] border border-[#1E90FF]/40 font-bold px-6 py-3.5 rounded-xl text-sm cursor-pointer">My orders</button>
+          <button onclick="navigateTo('home')" class="btn-tactile bg-[#FF1E27] hover:bg-[#D90B14] text-white font-bold px-8 py-3.5 rounded-xl text-sm cursor-pointer">Back to Storefront</button>
         </div>
       </div>
     </div>
   `;
-  lucide.createIcons();
-  showToast(`Order #${result.orderNumber} confirmed!`, 'success');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  showToast(`Order #${order.id} confirmed!`, 'success');
 }
 
 function renderCheckoutStepper(activeStep) {
@@ -99,8 +108,6 @@ function renderCheckoutStepper(activeStep) {
 
 function renderCartPage() {
   const subtotal = getCartSubtotal();
-  const discount = subtotal * state.couponDiscountRate;
-  const total = Math.max(0, subtotal - discount);
 
   return `
     <div class="page-animate max-w-7xl mx-auto px-4 py-10">
@@ -123,31 +130,31 @@ function renderCartPage() {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div class="lg:col-span-8 space-y-4">
             ${state.cart.map(item => {
-              const prod = PRODUCTS.find(p => p.id === item.productId);
+              const prod = findProduct(item.productId);
               if (!prod) return '';
               return `
                 <div class="motion-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div class="flex items-center gap-4 w-full sm:w-auto">
                     <div class="w-20 h-20 rounded-xl bg-[#090A0F] border border-[#1E2536] flex items-center justify-center shrink-0">
-                      <div class="scale-75">${getProductSVG(prod.iconType, prod.imageUrl)}</div>
+                      <div class="scale-75">${getProductImage(prod.imageUrl, prod.name)}</div>
                     </div>
                     <div class="min-w-0 flex-1">
-                      <span class="font-mono text-[11px] font-bold text-[#1E90FF]">${prod.sku}</span>
-                      <h3 onclick="openProductDetail('${prod.id}')" class="font-display font-bold text-sm sm:text-base text-white hover:text-[#FF1E27] cursor-pointer">${prod.name}</h3>
-                      <p class="text-xs text-slate-400 line-clamp-1 mt-0.5">${prod.shortDesc}</p>
+                      <span class="font-mono text-[11px] font-bold text-[#1E90FF]">${esc(prod.sku)}</span>
+                      <h3 onclick="openProductDetail(${prod.id})" class="font-display font-bold text-sm sm:text-base text-white hover:text-[#FF1E27] cursor-pointer">${esc(prod.name)}</h3>
+                      <p class="text-xs text-slate-400 line-clamp-1 mt-0.5">${esc(prod.description)}</p>
                       <p class="font-mono font-bold text-sm text-slate-200 mt-1.5">${formatEGP(prod.price)}</p>
                     </div>
                   </div>
                   <div class="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-[#1E2536]">
                     <div class="flex items-center bg-[#090A0F] rounded-xl border border-[#1E2536] p-1">
-                      <button onclick="updateCartQty('${prod.id}', -1)" class="w-8 h-8 rounded-lg bg-[#12151E] hover:bg-[#2D1216] text-white font-bold flex items-center justify-center transition cursor-pointer">-</button>
+                      <button onclick="updateCartQty(${prod.id}, -1)" class="w-8 h-8 rounded-lg bg-[#12151E] hover:bg-[#2D1216] text-white font-bold flex items-center justify-center transition cursor-pointer">-</button>
                       <span class="w-10 text-center font-mono font-bold text-sm text-white">${item.qty}</span>
-                      <button onclick="updateCartQty('${prod.id}', 1)" class="w-8 h-8 rounded-lg bg-[#12151E] hover:bg-[#2D1216] text-white font-bold flex items-center justify-center transition cursor-pointer">+</button>
+                      <button onclick="updateCartQty(${prod.id}, 1)" class="w-8 h-8 rounded-lg bg-[#12151E] hover:bg-[#2D1216] text-white font-bold flex items-center justify-center transition cursor-pointer">+</button>
                     </div>
                     <div class="text-right min-w-[95px]">
                       <p class="font-mono font-bold text-sm text-[#FF1E27]">${formatEGP(prod.price * item.qty)}</p>
                     </div>
-                    <button onclick="removeFromCart('${prod.id}')" title="Remove item" class="w-8 h-8 rounded-lg bg-[#10243E] hover:bg-[#1E90FF] text-[#1E90FF] hover:text-white font-bold text-xs flex items-center justify-center transition cursor-pointer">X</button>
+                    <button onclick="removeFromCart(${prod.id})" title="Remove item" class="w-8 h-8 rounded-lg bg-[#10243E] hover:bg-[#1E90FF] text-[#1E90FF] hover:text-white font-bold text-xs flex items-center justify-center transition cursor-pointer">X</button>
                   </div>
                 </div>
               `;
@@ -156,19 +163,12 @@ function renderCartPage() {
 
           <div class="lg:col-span-4 bg-[#12151E] rounded-3xl p-6 border border-[#1E2536] space-y-5">
             <h2 class="font-display font-extrabold text-lg text-white">Order Summary</h2>
-            <div>
-              <label class="block text-xs font-bold text-slate-200 mb-1.5">Coupon <span class="text-slate-400 font-normal">(Code: MAKER10)</span></label>
-              <div class="flex gap-2">
-                <input type="text" id="coupon-input" value="${state.couponCode}" placeholder="Copon" class="flex-1 bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-3.5 py-2.5 text-xs font-mono uppercase focus:border-[#FF1E27] focus:outline-none">
-                <button onclick="applyCouponCode()" class="btn-tactile bg-[#1E90FF] hover:bg-[#0B74E0] text-white font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer">Apply copon</button>
-              </div>
-            </div>
             <div class="space-y-2.5 text-sm border-t border-[#1E2536] pt-4">
               <div class="flex justify-between text-slate-400"><span>Subtotal:</span><span class="font-mono font-bold text-white">${formatEGP(subtotal)}</span></div>
-              <div class="flex justify-between text-slate-400"><span>Discount:</span><span class="font-mono font-bold text-[#1E90FF]">- ${formatEGP(discount)}</span></div>
-              <div class="flex justify-between text-base font-extrabold text-white border-t border-[#1E2536] pt-3"><span>Total:</span><span class="font-mono text-[#FF1E27]">${formatEGP(total)}</span></div>
+              <div class="flex justify-between text-base font-extrabold text-white border-t border-[#1E2536] pt-3"><span>Total:</span><span class="font-mono text-[#FF1E27]">${formatEGP(subtotal)}</span></div>
+              <p class="text-[11px] text-slate-500">Shipping is added at the next step.</p>
             </div>
-            <button onclick="navigateTo('checkout')" class="btn-tactile w-full bg-[#FF1E27] hover:bg-[#D90B14] text-white font-bold py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer">
+            <button onclick="goToCheckout()" class="btn-tactile w-full bg-[#FF1E27] hover:bg-[#D90B14] text-white font-bold py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer">
               <span>Continue to checkout</span><i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
           </div>
@@ -198,26 +198,32 @@ function renderCheckoutPage() {
         </div>
 
         <form onsubmit="handleSaveShipping(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-200 mb-1.5">Phone:</label>
+            <input type="tel" id="ship-phone" value="${esc(state.shippingInfo.phone || (state.user && state.user.phone) || '')}" required placeholder="+20 155 555 5555" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm font-mono focus:border-[#FF1E27] focus:outline-none">
+          </div>
+
+          ${state.shippingMethod === 'pickup' ? `
+          <div class="bg-[#090A0F] border border-[#1E2536] rounded-xl p-4 text-sm text-slate-300">
+            Pick up your order at <strong class="text-white">158 Elhourya St. Elibrahymia, Alexandria, Egypt</strong>. No shipping fee.
+          </div>` : `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-bold text-slate-200 mb-1.5">Name:</label>
-              <input type="text" id="ship-name" value="${state.shippingInfo.name}" required placeholder="Full Name" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none">
+              <label class="block text-xs font-bold text-slate-200 mb-1.5">Governorate:</label>
+              <select id="ship-governorate" required class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none">
+                <option value="" disabled ${state.shippingInfo.governorate ? '' : 'selected'}>Select…</option>
+                ${EGYPT_GOVERNORATES.map(g => `<option ${g === state.shippingInfo.governorate ? 'selected' : ''}>${g}</option>`).join('')}
+              </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-200 mb-1.5">Phone:</label>
-              <input type="tel" id="ship-phone" value="${state.shippingInfo.phone}" required placeholder="+20 155 555 5555" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm font-mono focus:border-[#FF1E27] focus:outline-none">
+              <label class="block text-xs font-bold text-slate-200 mb-1.5">City:</label>
+              <input type="text" id="ship-city" value="${esc(state.shippingInfo.city)}" required placeholder="City / district" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none">
             </div>
           </div>
-
           <div>
-            <label class="block text-xs font-bold text-slate-200 mb-1.5">Email:</label>
-            <input type="email" id="ship-email" value="${state.shippingInfo.email}" required placeholder="you@example.com" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none">
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-200 mb-1.5">Adress:</label>
-            <input type="text" id="ship-address" value="${state.shippingMethod === 'pickup' ? '158 Elhourya St. Elibrahymia, Alexandria, Egypt' : state.shippingInfo.address}" ${state.shippingMethod === 'pickup' ? 'readonly' : 'required'} placeholder="City, Street, Building" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none">
-          </div>
+            <label class="block text-xs font-bold text-slate-200 mb-1.5">Street / building:</label>
+            <input type="text" id="ship-street" value="${esc(state.shippingInfo.street)}" required placeholder="Street, building, apartment" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none">
+          </div>`}
 
           <div class="flex items-center justify-between gap-4 pt-4 border-t border-[#1E2536]">
             <button type="button" onclick="navigateTo('cart')" class="px-5 py-3 rounded-xl border border-[#1E2536] text-slate-200 hover:bg-[#090A0F] font-bold text-sm cursor-pointer">Back to cart</button>
@@ -231,9 +237,8 @@ function renderCheckoutPage() {
 
 function renderPaymentPage() {
   const subtotal = getCartSubtotal();
-  const discount = subtotal * state.couponDiscountRate;
-  const shippingFee = state.shippingMethod === 'pickup' ? 0 : 60;
-  const total = Math.max(0, subtotal - discount + shippingFee);
+  const shippingFee = getShippingFee();
+  const total = subtotal + shippingFee;
 
   return `
     <div class="page-animate max-w-4xl mx-auto px-4 py-10">
@@ -242,9 +247,9 @@ function renderPaymentPage() {
         <div class="lg:col-span-7 bg-[#12151E] border border-[#1E2536] rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
           <h1 class="font-display font-extrabold text-2xl text-white">Select payment method</h1>
           <div class="space-y-3">
-            <label onclick="state.paymentMethod='cod'; renderCurrentPage();" class="flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition ${state.paymentMethod === 'cod' ? 'border-[#FF1E27] bg-[#2D1216]/60' : 'border-[#1E2536] bg-[#090A0F]'}">
+            <label onclick="state.paymentMethod='cash_on_delivery'; renderCurrentPage();" class="flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition ${state.paymentMethod === 'cash_on_delivery' ? 'border-[#FF1E27] bg-[#2D1216]/60' : 'border-[#1E2536] bg-[#090A0F]'}">
               <div class="flex items-center gap-3.5">
-                <input type="radio" name="payMethod" ${state.paymentMethod === 'cod' ? 'checked' : ''} class="accent-[#FF1E27] w-4 h-4">
+                <input type="radio" name="payMethod" ${state.paymentMethod === 'cash_on_delivery' ? 'checked' : ''} class="accent-[#FF1E27] w-4 h-4">
                 <div><p class="font-bold text-sm text-white">Cash on delivery</p><p class="text-xs text-slate-400">Pay in EGP upon delivery or pickup</p></div>
               </div>
               <span class="bg-[#2D1216] text-[#FF1E27] text-xs font-bold px-2.5 py-1 rounded-lg">COD</span>
@@ -271,7 +276,6 @@ function renderPaymentPage() {
           <h3 class="font-display font-extrabold text-lg text-white">Summary</h3>
           <div class="space-y-2.5 text-sm">
             <div class="flex justify-between text-slate-400"><span>Subtotal:</span><span class="font-mono font-bold text-white">${formatEGP(subtotal)}</span></div>
-            <div class="flex justify-between text-slate-400"><span>Discount:</span><span class="font-mono font-bold text-[#1E90FF]">- ${formatEGP(discount)}</span></div>
             <div class="flex justify-between text-slate-400"><span>Shipping:</span><span class="font-mono font-bold text-white">${formatEGP(shippingFee)}</span></div>
             <div class="flex justify-between text-lg font-extrabold text-white border-t border-[#1E2536] pt-3"><span>Total:</span><span class="font-mono text-[#FF1E27]">${formatEGP(total)}</span></div>
           </div>

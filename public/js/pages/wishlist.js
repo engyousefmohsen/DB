@@ -28,19 +28,19 @@ function renderWishlistPage() {
             <div class="motion-card rounded-2xl p-4 flex flex-col justify-between">
               <div>
                 <div class="flex justify-end mb-2">
-                  <button onclick="toggleWishlist('${prod.id}')" class="text-xs text-slate-400 hover:text-[#FF1E27] flex items-center gap-1 cursor-pointer">
+                  <button onclick="toggleWishlist(${prod.id})" class="text-xs text-slate-400 hover:text-[#FF1E27] flex items-center gap-1 cursor-pointer">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove
                   </button>
                 </div>
-                <div onclick="openProductDetail('${prod.id}')" class="bg-[#090A0F] border border-[#1E2536] rounded-xl h-36 flex items-center justify-center mb-3 cursor-pointer">
-                  ${getProductSVG(prod.iconType, prod.imageUrl)}
+                <div onclick="openProductDetail(${prod.id})" class="bg-[#090A0F] border border-[#1E2536] rounded-xl h-36 flex items-center justify-center mb-3 cursor-pointer">
+                  ${getProductImage(prod.imageUrl, prod.name)}
                 </div>
-                <h3 onclick="openProductDetail('${prod.id}')" class="font-display font-bold text-sm text-white hover:text-[#FF1E27] cursor-pointer line-clamp-2">${prod.name}</h3>
-                <p class="text-xs text-slate-400 mt-1 line-clamp-2">${prod.shortDesc}</p>
+                <h3 onclick="openProductDetail(${prod.id})" class="font-display font-bold text-sm text-white hover:text-[#FF1E27] cursor-pointer line-clamp-2">${esc(prod.name)}</h3>
+                <p class="text-xs text-slate-400 mt-1 line-clamp-2">${esc(prod.description)}</p>
               </div>
               <div class="mt-4 pt-3 border-t border-[#1E2536]">
                 <p class="font-mono font-bold text-base text-white mb-3">${formatEGP(prod.price)}</p>
-                <button onclick="addToCart('${prod.id}', 1)" class="btn-tactile w-full bg-[#FF1E27] hover:bg-[#D90B14] text-white font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+                <button onclick="addToCart(${prod.id}, 1)" class="btn-tactile w-full bg-[#FF1E27] hover:bg-[#D90B14] text-white font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer">
                   <i data-lucide="shopping-cart" class="w-4 h-4"></i> add to cart
                 </button>
               </div>

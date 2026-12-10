@@ -1,10 +1,13 @@
+const CATEGORY_ICONS = ['cpu', 'radio', 'wrench', 'battery-charging', 'bot', 'layers', 'monitor', 'cable'];
+
 function renderHomePage() {
-  const hotDeals = PRODUCTS.filter(p => p.oldPrice !== null).slice(0, 4);
-  const popularModules = PRODUCTS.filter(p => p.popular).slice(0, 4);
-  const newComponents = PRODUCTS.filter(p => p.isNew).slice(0, 4);
+  const newComponents = PRODUCTS.slice(0, 4);   // API returns newest first
+  const topRated = PRODUCTS.filter(p => p.rating !== null).sort((a, b) => b.rating - a.rating).slice(0, 4);
+  const topCategories = CATEGORIES.filter(c => c.parentId === null);
 
   return `
     <div class="page-animate">
+      <div id="for-you-slot" class="max-w-7xl mx-auto px-4"></div>
       <section class="relative overflow-hidden bg-gradient-to-br from-[#090A0F] via-[#101420] to-[#1A0D12] border-b border-[#1E2536]">
         <div class="max-w-7xl mx-auto px-4 py-12 sm:py-16">
           <div class="hero-motion max-w-4xl space-y-6">
@@ -25,9 +28,6 @@ function renderHomePage() {
               <button onclick="navigateTo('products')" class="btn-tactile bg-[#FF1E27] hover:bg-[#D90B14] hover:-translate-y-0.5 text-white font-bold px-7 py-3.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer">
                 <span>Shop all products</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
-              </button>
-              <button onclick="navigateTo('products', { filter: 'sale' })" class="btn-tactile bg-[#10243E] hover:bg-[#1E90FF] hover:-translate-y-0.5 text-[#1E90FF] hover:text-white border border-[#1E90FF]/40 font-bold px-7 py-3.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer">
-                <span>Hot Deals 🔥</span>
               </button>
             </div>
           </div>
@@ -59,40 +59,34 @@ function renderHomePage() {
         <div class="flex items-center justify-between mb-6">
           <div>
             <h2 class="font-display font-extrabold text-2xl text-white">Shop by Category</h2>
-            <p class="text-sm text-slate-400">45 categories & subcategories for hardware builds</p>
+            <p class="text-sm text-slate-400">${CATEGORIES.length} categories & subcategories for hardware builds</p>
           </div>
           <button onclick="navigateTo('categories')" class="text-sm font-bold text-[#1E90FF] hover:underline flex items-center gap-1 cursor-pointer">
             All categories <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-          ${CATEGORY_DIRECTORY.map((cat, idx) => `
-            <div onclick="navigateTo('categories')" class="motion-card rounded-2xl p-4 text-center cursor-pointer flex flex-col items-center justify-center">
+          ${topCategories.map((cat, idx) => `
+            <div onclick="navigateTo('products', { category: ${cat.id} })" class="motion-card rounded-2xl p-4 text-center cursor-pointer flex flex-col items-center justify-center">
               <div class="w-11 h-11 rounded-xl ${idx % 2 === 0 ? 'bg-[#2D1216] text-[#FF1E27]' : 'bg-[#10243E] text-[#1E90FF]'} flex items-center justify-center mb-2.5">
-                <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                <i data-lucide="${CATEGORY_ICONS[idx % CATEGORY_ICONS.length]}" class="w-5 h-5"></i>
               </div>
-              <h3 class="font-bold text-xs text-white line-clamp-2">${cat.title}</h3>
-              <span class="font-mono text-[11px] text-slate-400 mt-1">${cat.count} parts</span>
+              <h3 class="font-bold text-xs text-white line-clamp-2">${esc(cat.name)}</h3>
+              <span class="font-mono text-[11px] text-slate-400 mt-1">${productCountInCategory(cat.id)} parts</span>
             </div>
           `).join('')}
         </div>
       </section>
 
+      ${topRated.length ? `
       <section class="max-w-7xl mx-auto px-4 pt-14">
         <div class="flex items-center justify-between mb-6">
-          <div class="flex items-center gap-2.5"><span class="w-2.5 h-7 rounded-full bg-[#1E90FF]"></span><h2 class="font-display font-extrabold text-2xl text-white">Hot Deals 🔥</h2></div>
-          <button onclick="navigateTo('products', { filter: 'sale' })" class="text-sm font-bold text-[#1E90FF] hover:underline flex items-center gap-1 cursor-pointer">View all deals <i data-lucide="chevron-right" class="w-4 h-4"></i></button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${hotDeals.map(renderProductCard).join('')}</div>
-      </section>
-
-      <section class="max-w-7xl mx-auto px-4 pt-14">
-        <div class="flex items-center justify-between mb-6">
-          <div class="flex items-center gap-2.5"><span class="w-2.5 h-7 rounded-full bg-[#FF1E27]"></span><h2 class="font-display font-extrabold text-2xl text-white">Popular Modules</h2></div>
+          <div class="flex items-center gap-2.5"><span class="w-2.5 h-7 rounded-full bg-[#FF1E27]"></span><h2 class="font-display font-extrabold text-2xl text-white">Top Rated</h2></div>
           <button onclick="navigateTo('products')" class="text-sm font-bold text-[#FF1E27] hover:underline flex items-center gap-1 cursor-pointer">Explore catalog <i data-lucide="chevron-right" class="w-4 h-4"></i></button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${popularModules.map(renderProductCard).join('')}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${topRated.map(renderProductCard).join('')}</div>
       </section>
+      ` : ''}
 
       <section class="max-w-7xl mx-auto px-4 pt-14">
         <div class="flex items-center justify-between mb-6">
@@ -109,12 +103,11 @@ function renderHomePage() {
             <button onclick="navigateTo('brands')" class="btn-tactile bg-[#FF1E27] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl cursor-pointer">All Brands</button>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            ${BRANDS_LIST.slice(0, 4).map(b => `
-              <div onclick="navigateTo('products', { brand: '${b.name}' })" class="motion-card rounded-2xl p-4 cursor-pointer flex items-center justify-between bg-[#090A0F]">
+            ${BRANDS.slice(0, 4).map(b => `
+              <div onclick="navigateTo('products', { brand: ${b.id} })" class="motion-card rounded-2xl p-4 cursor-pointer flex items-center justify-between bg-[#090A0F]">
                 <div>
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#1E90FF] bg-[#10243E] px-2 py-0.5 rounded">${b.badge}</span>
-                  <h4 class="font-display font-extrabold text-base text-white mt-2">${b.name}</h4>
-                  <p class="text-xs text-slate-400 mt-0.5">Shop ${b.name} ›</p>
+                  <h4 class="font-display font-extrabold text-base text-white">${esc(b.name)}</h4>
+                  <p class="text-xs text-slate-400 mt-0.5">Shop ${esc(b.name)} ›</p>
                 </div>
                 <i data-lucide="cpu" class="w-8 h-8 text-[#FF1E27]/50"></i>
               </div>
@@ -125,3 +118,23 @@ function renderHomePage() {
     </div>
   `;
 }
+
+// "Recommended for you": products matched to the logged-in customer's recent searches.
+// Nothing is shown for guests, or when there is no search history yet.
+async function loadForYou() {
+  if (!state.user) return;
+  try {
+    const { personalized, products } = await API.fetchForYou();
+    const slot = document.getElementById('for-you-slot');
+    if (!slot || !personalized || !products.length) return;
+    slot.innerHTML = `
+      <section class="pt-10">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-2.5"><span class="w-2.5 h-7 rounded-full bg-amber-400"></span><h2 class="font-display font-extrabold text-2xl text-white">Recommended for you</h2></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${products.map(p => renderProductCard(p, p.reason)).join('')}</div>
+      </section>`;
+    refreshPageEffects();
+  } catch { /* recommendations are optional: ignore errors */ }
+}
+PAGE_HOOKS['home'] = loadForYou;

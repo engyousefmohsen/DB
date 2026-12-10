@@ -10,7 +10,6 @@ function applyPriceFilter() {
 function resetProductFilters() {
   state.selectedCategory = 'All';
   state.selectedBrand = 'All';
-  state.onlySale = false;
   state.priceMin = '';
   state.priceMax = '';
   state.searchQuery = '';
@@ -20,57 +19,49 @@ function resetProductFilters() {
 }
 
 function renderProductsPage() {
-  let filtered = [...PRODUCTS];
+  let filtered = [...PRODUCTS];   // API order = newest first
 
   if (state.searchQuery) {
     const q = state.searchQuery.toLowerCase();
     filtered = filtered.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      p.sku.toLowerCase().includes(q) ||
-      p.category.toLowerCase().includes(q) ||
-      p.brand.toLowerCase().includes(q)
+      [p.name, p.sku, p.category, p.brand].some(v => (v || '').toLowerCase().includes(q))
     );
   }
   if (state.selectedCategory !== 'All') {
-    filtered = filtered.filter(p => p.category.toLowerCase().includes(state.selectedCategory.toLowerCase()));
+    const ids = categoryWithDescendants(state.selectedCategory);
+    filtered = filtered.filter(p => ids.includes(p.categoryId));
   }
   if (state.selectedBrand !== 'All') {
-    filtered = filtered.filter(p => p.brand.toLowerCase() === state.selectedBrand.toLowerCase());
+    filtered = filtered.filter(p => p.brandId === state.selectedBrand);
   }
-  if (state.onlySale) filtered = filtered.filter(p => p.oldPrice !== null);
   if (state.priceMin !== '') filtered = filtered.filter(p => p.price >= Number(state.priceMin));
   if (state.priceMax !== '') filtered = filtered.filter(p => p.price <= Number(state.priceMax));
 
-  if (state.sortBy === 'price-asc') filtered.sort((a, b) => a.price - b.price);
-  if (state.sortBy === 'price-desc') filtered.sort((a, b) => b.price - a.price);
-  if (state.sortBy === 'rating') filtered.sort((a, b) => b.rating - a.rating);
-  if (state.sortBy === 'newest') filtered.sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0));
+  // Price / rating order comes from the server's binary search tree (see setSort).
+  if (state.sortRank) {
+    filtered.sort((a, b) => (state.sortRank.get(a.id) ?? Infinity) - (state.sortRank.get(b.id) ?? Infinity));
+  }
 
   return `
     <div class="page-animate max-w-7xl mx-auto px-4 py-8">
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">Explore All Products</h1>
-          <p class="text-sm text-slate-400 mt-1">Showing <strong class="text-white">${filtered.length}</strong> components in stock</p>
+          <p class="text-sm text-slate-400 mt-1">Showing <strong class="text-white">${filtered.length}</strong> components</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           ${state.selectedCategory !== 'All' ? `
             <span class="inline-flex items-center gap-1.5 bg-[#2D1216] text-[#FF1E27] border border-[#FF1E27]/40 text-xs font-bold px-3 py-1.5 rounded-full">
-              Category: ${state.selectedCategory}
+              Category: ${esc(categoryName(state.selectedCategory))}
               <button onclick="state.selectedCategory='All'; renderCurrentPage();" class="hover:text-white cursor-pointer">✕</button>
             </span>` : ''}
           ${state.selectedBrand !== 'All' ? `
             <span class="inline-flex items-center gap-1.5 bg-[#2D1216] text-[#FF1E27] border border-[#FF1E27]/40 text-xs font-bold px-3 py-1.5 rounded-full">
-              Brand: ${state.selectedBrand}
+              Brand: ${esc(brandName(state.selectedBrand))}
               <button onclick="state.selectedBrand='All'; renderCurrentPage();" class="hover:text-white cursor-pointer">✕</button>
             </span>` : ''}
-          ${state.onlySale ? `
-            <span class="inline-flex items-center gap-1.5 bg-[#10243E] text-[#1E90FF] border border-[#1E90FF]/40 text-xs font-bold px-3 py-1.5 rounded-full">
-              On Sale Only 🔥
-              <button onclick="state.onlySale=false; renderCurrentPage();" class="hover:text-white cursor-pointer">✕</button>
-            </span>` : ''}
-          ${(state.selectedCategory !== 'All' || state.selectedBrand !== 'All' || state.onlySale || state.searchQuery || state.priceMin || state.priceMax) ? `
+          ${(state.selectedCategory !== 'All' || state.selectedBrand !== 'All' || state.searchQuery || state.priceMin || state.priceMax) ? `
             <button onclick="resetProductFilters()" class="text-xs font-semibold text-slate-400 hover:text-[#FF1E27] underline ml-2 cursor-pointer">
               Reset all filters
             </button>` : ''}
@@ -88,18 +79,13 @@ function renderProductsPage() {
                 { id: 'newest', label: 'Newest' },
                 { id: 'price-asc', label: 'Price Low To High' },
                 { id: 'price-desc', label: 'Price High To Low' },
-                { id: 'rating', label: 'Top Rated' },
-                { id: 'popular', label: 'Popular Products' }
+                { id: 'rating', label: 'Top Rated' }
               ].map(opt => `
                 <label class="flex items-center gap-2.5 cursor-pointer text-slate-400 hover:text-white">
-                  <input type="radio" name="sortBy" value="${opt.id}" ${state.sortBy === opt.id ? 'checked' : ''} onchange="state.sortBy='${opt.id}'; renderCurrentPage();" class="accent-[#FF1E27] w-4 h-4 cursor-pointer">
+                  <input type="radio" name="sortBy" value="${opt.id}" ${state.sortBy === opt.id ? 'checked' : ''} onchange="setSort('${opt.id}')" class="accent-[#FF1E27] w-4 h-4 cursor-pointer">
                   <span class="${state.sortBy === opt.id ? 'font-semibold text-[#FF1E27]' : ''}">${opt.label}</span>
                 </label>
               `).join('')}
-              <label class="flex items-center gap-2.5 cursor-pointer text-[#1E90FF] font-medium pt-1">
-                <input type="checkbox" ${state.onlySale ? 'checked' : ''} onchange="state.onlySale=this.checked; renderCurrentPage();" class="accent-[#1E90FF] w-4 h-4 cursor-pointer">
-                <span>On Sale Products</span>
-              </label>
             </div>
           </div>
 
@@ -119,17 +105,13 @@ function renderProductsPage() {
           <div>
             <h3 class="font-display font-bold text-sm text-white mb-3 flex items-center justify-between">
               <span>Categories</span>
-              <span class="text-[11px] font-mono text-[#FF1E27] bg-[#2D1216] px-2 py-0.5 rounded-full">${ALL_CATEGORIES.length}</span>
+              <span class="text-[11px] font-mono text-[#FF1E27] bg-[#2D1216] px-2 py-0.5 rounded-full">${CATEGORIES.length}</span>
             </h3>
             <div class="max-h-80 overflow-y-auto custom-scroll pr-1 space-y-1 text-xs">
               <button onclick="state.selectedCategory='All'; renderCurrentPage();" class="w-full text-left px-2.5 py-1.5 rounded-lg transition cursor-pointer ${state.selectedCategory === 'All' ? 'bg-[#2D1216] text-[#FF1E27] font-bold' : 'text-slate-400 hover:bg-[#090A0F] hover:text-white'}">
                 All Categories
               </button>
-              ${ALL_CATEGORIES.map(cat => `
-                <button onclick="state.selectedCategory='${cat}'; renderCurrentPage();" class="w-full text-left px-2.5 py-1.5 rounded-lg transition cursor-pointer ${state.selectedCategory === cat ? 'bg-[#2D1216] text-[#FF1E27] font-bold' : 'text-slate-400 hover:bg-[#090A0F] hover:text-white'}">
-                  ${cat}
-                </button>
-              `).join('')}
+              ${CATEGORIES.filter(c => c.parentId === null).map(cat => renderCategoryFilterRow(cat, 0)).join('')}
             </div>
           </div>
         </aside>
@@ -149,4 +131,38 @@ function renderProductsPage() {
       </div>
     </div>
   `;
+}
+
+// One row of the sidebar category tree (parents first, children indented underneath).
+function renderCategoryFilterRow(cat, depth) {
+  const active = state.selectedCategory === cat.id;
+  const row = `
+    <button onclick="state.selectedCategory=${cat.id}; renderCurrentPage();" style="padding-left:${0.625 + depth * 0.9}rem" class="w-full text-left pr-2.5 py-1.5 rounded-lg transition cursor-pointer ${active ? 'bg-[#2D1216] text-[#FF1E27] font-bold' : 'text-slate-400 hover:bg-[#090A0F] hover:text-white'}">
+      ${esc(cat.name)}
+    </button>`;
+  return row + CATEGORIES.filter(c => c.parentId === cat.id).map(c => renderCategoryFilterRow(c, depth + 1)).join('');
+}
+
+const SORT_SPECS = {
+  'price-asc': { by: 'price', order: 'asc' },
+  'price-desc': { by: 'price', order: 'desc' },
+  'rating': { by: 'rating', order: 'desc' }
+};
+
+// 'newest' is the order the products already arrive in. Price and rating orders are asked from the
+// server, which reads them off a binary search tree.
+async function setSort(id) {
+  const spec = SORT_SPECS[id];
+  state.sortBy = id;
+  state.sortRank = null;
+  if (spec) {
+    try {
+      const ids = await API.fetchSorted(spec.by, spec.order);
+      state.sortRank = new Map(ids.map((productId, position) => [productId, position]));
+    } catch (err) {
+      state.sortBy = 'newest';
+      showToast(err.message, 'blue');
+    }
+  }
+  renderCurrentPage();
 }

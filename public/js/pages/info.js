@@ -6,10 +6,20 @@ function filterBrandCards(query) {
   });
 }
 
-function handleContactSubmit(e) {
+async function handleContactSubmit(e) {
   e.preventDefault();
-  showToast('Message sent! Our Alexandria engineering team will reply shortly.', 'success');
-  e.target.reset();
+  const form = e.target;
+  const value = id => document.getElementById(id).value.trim();
+  try {
+    await API.sendContact({
+      name: value('contact-name'), phone: value('contact-phone'), email: value('contact-email'),
+      subject: value('contact-subject'), message: value('contact-message')
+    });
+    showToast('Message sent! Our Alexandria engineering team will reply shortly.', 'success');
+    form.reset();
+  } catch (err) {
+    showToast(err.message, 'blue');
+  }
 }
 
 function renderBrandsPage() {
@@ -26,16 +36,16 @@ function renderBrandsPage() {
       </div>
 
       <div id="brands-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        ${BRANDS_LIST.map(brand => `
-          <div data-brand-name="${brand.name.toLowerCase()}" class="motion-card rounded-2xl p-5 flex items-center gap-4">
-            <div class="w-16 h-16 rounded-2xl bg-[#090A0F] border border-[#1E2536] flex items-center justify-center shrink-0 font-display font-extrabold text-[#FF1E27] text-lg">
-              ${brand.name.slice(0, 3).toUpperCase()}
+        ${BRANDS.length === 0 ? '<p class="text-sm text-slate-400">No brands yet.</p>' : ''}
+        ${BRANDS.map(brand => `
+          <div data-brand-name="${esc(brand.name.toLowerCase())}" class="motion-card rounded-2xl p-5 flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-[#090A0F] border border-[#1E2536] flex items-center justify-center shrink-0 font-display font-extrabold text-[#FF1E27] text-lg overflow-hidden">
+              ${brand.logoUrl ? `<img src="${esc(brand.logoUrl)}" alt="${esc(brand.name)}" class="w-full h-full object-contain p-1">` : esc(brand.name.slice(0, 3).toUpperCase())}
             </div>
             <div class="flex-1 min-w-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#1E90FF] bg-[#10243E] px-2 py-0.5 rounded">${brand.badge}</span>
-              <h3 class="font-display font-extrabold text-base text-white truncate mt-1">${brand.name}</h3>
-              <p class="font-mono text-xs text-slate-400">${brand.products} products</p>
-              <button onclick="navigateTo('products', { brand: '${brand.name}' })" class="mt-2.5 inline-flex items-center gap-1 bg-[#2D1216] hover:bg-[#FF1E27] text-[#FF1E27] hover:text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+              <h3 class="font-display font-extrabold text-base text-white truncate">${esc(brand.name)}</h3>
+              <p class="font-mono text-xs text-slate-400">${PRODUCTS.filter(p => p.brandId === brand.id).length} products</p>
+              <button onclick="navigateTo('products', { brand: ${brand.id} })" class="mt-2.5 inline-flex items-center gap-1 bg-[#2D1216] hover:bg-[#FF1E27] text-[#FF1E27] hover:text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition cursor-pointer">
                 Explore <i data-lucide="arrow-right" class="w-3 h-3"></i>
               </button>
             </div>
@@ -58,7 +68,7 @@ function renderAboutPage() {
           </p>
         </div>
         <div class="lg:col-span-4 bg-black/35 backdrop-blur-sm rounded-2xl p-6 border border-white/15 space-y-3">
-          <div class="flex items-center justify-between text-sm"><span class="text-slate-200">Active SKUs</span><span class="font-mono font-bold text-xl">4,500+</span></div>
+          <div class="flex items-center justify-between text-sm"><span class="text-slate-200">Products in catalogue</span><span class="font-mono font-bold text-xl">${PRODUCTS.length}</span></div>
           <div class="flex items-center justify-between text-sm"><span class="text-slate-200">Governorates Served</span><span class="font-mono font-bold text-xl">27</span></div>
           <div class="flex items-center justify-between text-sm"><span class="text-slate-200">Hotline</span><span class="font-mono font-bold text-xl">16688</span></div>
         </div>
@@ -92,14 +102,14 @@ function renderContactPage() {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <form onsubmit="handleContactSubmit(event)" class="lg:col-span-7 bg-[#12151E] border border-[#1E2536] rounded-3xl p-6 sm:p-8 shadow-xl space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Name *</label><input type="text" required placeholder="Your Name" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none"></div>
-            <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Phone *</label><input type="tel" required placeholder="+20 155 555 5555" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm font-mono focus:border-[#FF1E27] focus:outline-none"></div>
+            <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Name *</label><input type="text" id="contact-name" required placeholder="Your Name" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none"></div>
+            <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Phone *</label><input type="tel" id="contact-phone" required placeholder="+20 155 555 5555" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm font-mono focus:border-[#FF1E27] focus:outline-none"></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Email *</label><input type="email" required placeholder="you@example.com" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none"></div>
-            <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Subject *</label><input type="text" required placeholder="Component Inquiry / Order" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none"></div>
+            <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Email *</label><input type="email" id="contact-email" required placeholder="you@example.com" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none"></div>
+            <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Subject *</label><input type="text" id="contact-subject" required placeholder="Component Inquiry / Order" class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none"></div>
           </div>
-          <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Message *</label><textarea rows="4" required placeholder="Write your message here..." class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none"></textarea></div>
+          <div><label class="block text-xs font-bold text-slate-200 mb-1.5">Message *</label><textarea id="contact-message" maxlength="2000" rows="4" required placeholder="Write your message here..." class="w-full bg-[#090A0F] text-white border border-[#1E2536] rounded-xl px-4 py-2.5 text-sm focus:border-[#FF1E27] focus:outline-none"></textarea></div>
           <button type="submit" class="btn-tactile w-full bg-[#FF1E27] hover:bg-[#D90B14] text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer">
             <i data-lucide="send" class="w-4 h-4"></i> SEND
           </button>
