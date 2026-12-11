@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEGATRONICS — Electronic Components, Modules & Tools Across Egypt</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
+          },
+        },
+      };
+    }
+  </script>
+
+  <!-- Modular CSS -->
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-[#090A0F] text-[#F8FAFC] selection:bg-[#FF1E27] selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm"></div>
+
+  <!-- Sticky Main Header -->
+  <header class="sticky top-0 z-40 bg-[#0D1017]/95 backdrop-blur-md border-b border-[#1E2536] shadow-lg shadow-black/50">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+
+      <!-- Custom MEGATRONICS Circuit Emblem & Split Red/Blue Wordmark -->
+      <a href="#home" onclick="navigateTo('home'); return false;" class="flex items-center gap-2.5 group focus:outline-none">
+        <svg class="h-11 w-auto transition-transform duration-300 group-hover:scale-105" viewBox="0 0 320 110" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="MEGATRONICS Logo">
+          <g fill="#FF1E27" stroke="#FF1E27">
+            <path d="M98 12H116L156 58L145 70L116 37V82H98V12Z" stroke="none" />
+            <path d="M158 62L147 74L158 86V62Z" stroke="none" />
+            <path d="M98 22H82L74 16H64" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="62" cy="16" r="4" stroke="none" />
+            <circle cx="105" cy="22" r="3.5" fill="#0D1017" stroke="none" />
+            <path d="M98 39H80L72 34H64" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="62" cy="34" r="4" stroke="none" />
+            <circle cx="105" cy="39" r="3.5" fill="#0D1017" stroke="none" />
+            <path d="M98 56H78L70 61H64" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="62" cy="61" r="4" stroke="none" />
+            <circle cx="105" cy="56" r="3.5" fill="#0D1017" stroke="none" />
+            <path d="M98 73H82L74 79H64" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="62" cy="79" r="4" stroke="none" />
+            <circle cx="105" cy="73" r="3.5" fill="#0D1017" stroke="none" />
+          </g>
+          <g fill="#1E90FF" stroke="#1E90FF">
+            <path d="M222 12H204L164 58L175 70L204 37V82H222V12Z" stroke="none" />
+            <path d="M162 62L173 74L162 86V62Z" stroke="none" />
+            <path d="M222 22H238L246 16H256" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="258" cy="16" r="4" stroke="none" />
+            <circle cx="215" cy="22" r="3.5" fill="#0D1017" stroke="none" />
+            <path d="M222 39H240L248 34H256" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="258" cy="34" r="4" stroke="none" />
+            <circle cx="215" cy="39" r="3.5" fill="#0D1017" stroke="none" />
+            <path d="M222 56H242L250 61H256" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="258" cy="61" r="4" stroke="none" />
+            <circle cx="215" cy="56" r="3.5" fill="#0D1017" stroke="none" />
+            <path d="M222 73H238L246 79H256" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="258" cy="79" r="4" stroke="none" />
+            <circle cx="215" cy="73" r="3.5" fill="#0D1017" stroke="none" />
+          </g>
+          <text x="160" y="106" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-weight="800" font-size="25" letter-spacing="2.2">
+            <tspan fill="#FF1E27">MEGA</tspan><tspan fill="#1E90FF">TRONICS</tspan>
+          </text>
+        </svg>
+      </a>
+
+      <!-- Search Input -->
+      <form onsubmit="handleGlobalSearch(event)" class="order-3 md:order-2 w-full md:flex-1 md:max-w-xl relative">
+        <input
+          type="text"
+          id="global-search-input"
+          placeholder="Search components, part numbers by name or SKU..."
+          class="w-full bg-[#12151E] text-white placeholder-slate-400 text-sm rounded-full pl-5 pr-12 py-2.5 border border-[#1E2536] focus:border-[#FF1E27] focus:bg-[#090A0F] focus:outline-none focus:ring-4 focus:ring-[#FF1E27]/20 transition"
+        />
+        <button type="submit" aria-label="Search catalog" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-[#FF1E27] hover:bg-[#1A2030] transition cursor-pointer">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <!-- Account, Wishlist & Cart Actions -->
+      <div class="order-2 md:order-3 flex items-center gap-2 sm:gap-3">
+        <button onclick="openAccount()" title="Account / Login" class="relative w-10 h-10 rounded-xl bg-[#12151E] hover:bg-[#2D1216] border border-[#1E2536] hover:border-[#FF1E27]/60 text-[#FF1E27] flex items-center justify-center transition cursor-pointer">
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span id="user-logged-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0D1017]"></span>
+        </button>
+
+        <button onclick="navigateTo('wishlist')" title="My Wishlist" class="relative w-10 h-10 rounded-xl bg-[#12151E] hover:bg-[#10243E] border border-[#1E2536] hover:border-[#1E90FF]/60 text-[#1E90FF] flex items-center justify-center transition cursor-pointer">
+          <i data-lucide="bookmark" class="w-5 h-5"></i>
+          <span id="header-wishlist-badge" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#1E90FF] text-white font-mono text-[11px] font-bold flex items-center justify-center shadow">0</span>
+        </button>
+
+        <button onclick="navigateTo('cart')" title="Shopping Cart" class="flex items-center gap-2.5 bg-[#12151E] hover:bg-[#2D1216] border border-[#1E2536] hover:border-[#FF1E27]/60 text-[#FF1E27] pl-3 pr-3.5 py-2 rounded-xl transition cursor-pointer group">
+          <div class="relative">
+            <i data-lucide="shopping-bag" class="w-5 h-5 group-hover:scale-105 transition-transform"></i>
+            <span id="header-cart-badge" class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-[#FF1E27] text-white font-mono text-[11px] font-bold flex items-center justify-center shadow">0</span>
+          </div>
+          <span id="header-cart-total" class="font-mono text-xs sm:text-sm font-bold text-white">EGP 0.00</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Navigation Bar -->
+    <nav class="border-t border-[#1E2536] bg-[#090A0F]">
+      <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-3 overflow-x-auto custom-scroll">
+        <div class="flex items-center gap-1 sm:gap-2 whitespace-nowrap">
+          <button onclick="navigateTo('home')" data-nav="home" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Home</button>
+          <button onclick="navigateTo('products')" data-nav="products" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Products</button>
+          <button onclick="navigateTo('categories')" data-nav="categories" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Categories</button>
+          <button onclick="navigateTo('brands')" data-nav="brands" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Brands</button>
+          <button id="nav-admin" style="display:none" onclick="navigateTo('admin')" data-nav="admin" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Admin</button>
+          <button onclick="navigateTo('contact')" data-nav="contact" class="nav-pill px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer">Contact Us</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Dynamic Viewport -->
+  <main id="app-viewport" class="flex-1 w-full"></main>
+
+  <!-- Dark Footer -->
+  <footer class="bg-[#12151E] border-t border-[#1E2536] mt-16 text-slate-200">
+    <div class="max-w-7xl mx-auto px-6 py-8">
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-8">
+        <div class="max-w-sm space-y-2">
+          <div class="font-display font-extrabold text-2xl tracking-wider">
+            <span class="text-[#FF1E27]">MEGA</span><span class="text-[#1E90FF]">TRONICS</span>
+          </div>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Electronic components, modules and tools for makers, students and engineers across Egypt.
+          </p>
+        </div>
+
+        <ul class="space-y-2.5 text-sm text-slate-300">
+          <li>
+            <a href="https://facebook.com" target="_blank" rel="noopener" class="inline-flex items-center gap-2.5 hover:text-[#1E90FF] transition">
+              <svg class="w-4 h-4 text-[#1E90FF] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+              </svg>
+              <span>Follow us on Facebook</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://wa.me/201555555555" target="_blank" rel="noopener" class="inline-flex items-center gap-2.5 hover:text-[#FF1E27] transition">
+              <svg class="w-4 h-4 text-[#FF1E27] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                <path d="M9.5 8.5c.2-.4.5-.4.8-.4h.6c.2 0 .4 0 .5.3l.7 1.6c.1.2.1.5 0 .7l-.4.5c-.1.2-.2.4 0 .7.3.5.8 1.2 1.6 1.8.8.6 1.5.9 2 1.1.3.1.5 0 .7-.2l.4-.5c.2-.2.4-.2.7-.1l1.5.7c.2.1.3.3.3.5v.6c0 .3-.1.6-.5.8-.5.3-1.4.5-2.6.1-1.2-.4-2.6-1.2-3.8-2.4-1.2-1.2-2-2.6-2.4-3.8-.4-1.2-.2-2.1.1-2.6z" fill="currentColor" stroke="none"></path>
+              </svg>
+              <span class="font-mono">+201555555555</span>
+            </a>
+          </li>
+          <li>
+            <a href="mailto:elctronics@gmail.com" class="inline-flex items-center gap-2.5 hover:text-[#1E90FF] transition">
+              <i data-lucide="mail" class="w-4 h-4 text-[#1E90FF] shrink-0"></i>
+              <span>elctronics@gmail.com</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="pt-4 border-t border-[#1E2536]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400">
+        <span>© 2026 MEGATRONICS. All rights reserved</span>
+        <span class="text-slate-300">158 Elhourya St. Elibrahymia, Alexandria, Egypt</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modular JavaScript Files (Order Matters) -->
+  <script src="js/api.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/ui.js"></script>
+
+  <!-- Page Renderers -->
+  <script src="js/pages/home.js"></script>
+  <script src="js/pages/shop.js"></script>
+  <script src="js/pages/categories.js"></script>
+  <script src="js/pages/product-detail.js"></script>
+  <script src="js/pages/wishlist.js"></script>
+  <script src="js/pages/cart-checkout.js"></script>
+  <script src="js/pages/auth.js"></script>
+  <script src="js/pages/info.js"></script>
+  <script src="js/pages/admin.js"></script>
+
+  <!-- App Bootstrap -->
+  <script src="js/app.js"></script>
+</body>
+</html>
