@@ -40,12 +40,12 @@ function renderAboutPage() {
             </span>
             <h2 class="font-display font-extrabold text-2xl text-white">Built by CSE Students at ZU</h2>
             <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
-              We are students at <strong class="text-white">CSE in ZU</strong> (Computer Science &amp; Engineering, Zagazig University), and this platform is one of our projects in our college, supervised by <strong class="text-[#1E90FF]">Hend Gaballah</strong>.
+              We are students at <strong class="text-white">CSE in ZU</strong> (Computer Science &amp; Engineering, Zagazig University), and this platform is one of our projects in our college, supervised by <strong class="text-[#1E90FF]">Sarah Khalil</strong>.
             </p>
           </div>
           <div class="bg-[#090A0F] border border-[#1E2536] rounded-2xl p-5 shrink-0 space-y-2 min-w-[230px]">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Project Supervision</p>
-            <p class="font-display font-extrabold text-lg text-white">Hend Gaballah</p>
+            <p class="font-display font-extrabold text-lg text-white">Sarah Khalil</p>
             <p class="text-xs text-[#1E90FF] font-semibold">CSE Department · Zagazig University (ZU)</p>
           </div>
         </div>
